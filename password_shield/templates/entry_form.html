@@ -1,0 +1,90 @@
+{% extends "base.html" %}
+
+{% block title %}{{ form_title }} | Password Shield{% endblock %}
+
+{% block content %}
+  <section class="panel panel-wide">
+    <div class="panel-copy">
+      <p class="eyebrow">{{ "Update Vault Entry" if is_edit else "New Vault Entry" }}</p>
+      <h2>{{ form_title }}</h2>
+      <p>Store the login details securely. You can type a password or have Password Shield generate one.</p>
+    </div>
+    <form method="post" class="form-grid">
+      <label>
+        <span>Service</span>
+        <input type="text" name="service" value="{{ entry.service }}" {% if is_edit %}readonly{% endif %} required>
+      </label>
+      <label>
+        <span>Username</span>
+        <input type="text" name="username" value="{{ entry.username }}" required>
+      </label>
+      <label>
+        <span>Password</span>
+        <input type="text" name="password" value="{{ entry.password }}" data-password-input data-strength-target="#password-strength-meter">
+      </label>
+      <label>
+        <span>Password length</span>
+        <input type="number" name="length" min="12" value="{{ entry.length }}">
+      </label>
+      <label class="checkbox">
+        <input type="checkbox" name="generate_password" {% if entry.generate_password %}checked{% endif %}>
+        <span>Generate a secure password for me</span>
+      </label>
+      <label>
+        <span>Login URL</span>
+        <input type="url" name="url" value="{{ entry.url }}">
+      </label>
+      <label>
+        <span>Category</span>
+        <input type="text" name="category" value="{{ entry.category }}" placeholder="Work, Personal, Finance">
+      </label>
+      <label class="full-width">
+        <span>Tags</span>
+        <input type="text" name="tags_input" value="{{ entry.tags_input }}" placeholder="important, 2fa, billing">
+      </label>
+      <label class="full-width">
+        <span>TOTP / 2FA secret</span>
+        <input type="text" name="totp_secret" value="{{ entry.totp_secret }}" placeholder="Optional Base32 secret for one-time codes">
+      </label>
+      <label class="checkbox">
+        <input type="checkbox" name="favorite" {% if entry.favorite %}checked{% endif %}>
+        <span>Pin this entry to the top of the dashboard</span>
+      </label>
+      <label class="full-width">
+        <span>Note</span>
+        <textarea name="note" rows="4">{{ entry.note }}</textarea>
+      </label>
+      <div id="password-strength-meter" class="strength-meter full-width" data-score="{{ entry.password_health.score if entry.password_health else 0 }}">
+        <div class="strength-meter-bar">
+          <span data-meter-fill></span>
+        </div>
+        <div class="strength-meter-copy">
+          <strong data-meter-label>{{ entry.password_health.label if entry.password_health else "Waiting for input" }}</strong>
+          <span>Saved passwords are checked for local strength immediately and breach exposure when you submit the form.</span>
+        </div>
+      </div>
+      {% if entry.password_health %}
+        <div class="health-summary full-width">
+          <span class="health-pill {{ health_class(entry.password_health.score) }}">
+            {{ entry.password_health.label or "Unknown" }}
+          </span>
+          {% if entry.password_health.breached %}
+            <span class="warning-pill">Seen {{ entry.password_health.breach_count }} time(s) in breach data</span>
+          {% elif entry.password_health.error %}
+            <span class="muted">{{ entry.password_health.error }}</span>
+          {% endif %}
+        </div>
+      {% endif %}
+      {% if generated_password %}
+        <div class="generated-box full-width">
+          <span>Generated password</span>
+          <strong>{{ generated_password }}</strong>
+        </div>
+      {% endif %}
+      <div class="form-actions full-width">
+        <button class="button button-primary" type="submit">{{ submit_label }}</button>
+        <a class="button button-secondary" href="{{ url_for('dashboard') }}">Cancel</a>
+      </div>
+    </form>
+  </section>
+{% endblock %}

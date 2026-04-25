@@ -1,0 +1,210 @@
+{% extends "base.html" %}
+
+{% block title %}{{ entry.service }} | Password Shield{% endblock %}
+
+{% block content %}
+  <section class="panel panel-wide">
+    <div class="detail-head">
+      <div>
+        <p class="eyebrow">Entry Detail</p>
+        <h2>{{ entry.service }}</h2>
+        <p>{{ entry.username }}</p>
+      </div>
+      <div class="card-actions">
+        <form method="post" action="{{ url_for('toggle_favorite', service=entry.service) }}">
+          <input type="hidden" name="next" value="{{ url_for('view_entry', service=entry.service, reveal=1 if reveal else 0) }}">
+          <button class="button button-secondary" type="submit">{{ "Unpin" if entry.favorite else "Pin" }}</button>
+        </form>
+        <a class="button button-secondary" href="{{ url_for('edit_entry', service=entry.service) }}">Edit</a>
+        <a class="button button-secondary" href="{{ url_for('view_entry', service=entry.service, reveal=0 if reveal else 1) }}">
+          {{ "Hide Password" if reveal else "Reveal Password" }}
+        </a>
+      </div>
+    </div>
+
+    <dl class="detail-grid">
+      <div>
+        <dt>Password</dt>
+        <dd class="copy-row">
+          <span>{{ entry.password if reveal else mask_password(entry.password) }}</span>
+          {% if reveal %}
+            <button class="button button-secondary button-small" type="button" data-copy-text="{{ entry.password }}">Copy</button>
+          {% endif %}
+        </dd>
+        {% if not reveal %}
+          <p class="detail-hint">Reveal the password to enable clipboard copy.</p>
+        {% endif %}
+      </div>
+      <div>
+        <dt>Username</dt>
+        <dd class="copy-row">
+          <span>{{ entry.username }}</span>
+          <button class="button button-secondary button-small" type="button" data-copy-text="{{ entry.username }}">Copy</button>
+        </dd>
+      </div>
+      <div>
+        <dt>URL</dt>
+        <dd class="copy-row">
+          {% if entry.url %}
+            <a href="{{ entry.url }}" target="_blank" rel="noreferrer">{{ entry.url }}</a>
+            <button class="button button-secondary button-small" type="button" data-copy-text="{{ entry.url }}">Copy</button>
+          {% else %}
+            <span>Not set</span>
+          {% endif %}
+        </dd>
+      </div>
+      <div>
+        <dt>Created</dt>
+        <dd>{{ entry.created_at }}</dd>
+      </div>
+      <div>
+        <dt>Updated</dt>
+        <dd>{{ entry.updated_at }}</dd>
+      </div>
+      <div>
+        <dt>Category</dt>
+        <dd>{{ entry.category or "Uncategorized" }}</dd>
+      </div>
+      <div>
+        <dt>Status</dt>
+        <dd>{{ "Pinned to dashboard" if entry.favorite else "Standard entry" }}</dd>
+      </div>
+      <div>
+        <dt>TOTP / 2FA</dt>
+        <dd class="detail-stack">
+          {% if totp_data %}
+            <span class="totp-code">{{ totp_data.code }}</span>
+            <span>{{ totp_data.remaining }}s remaining</span>
+          {% else %}
+            No TOTP secret saved.
+          {% endif %}
+        </dd>
+      </div>
+      <div>
+        <dt>Password health</dt>
+        <dd class="detail-stack">
+          {% if entry.password_health %}
+            <span class="health-pill {{ health_class(entry.password_health.score) }}">
+              {{ entry.password_health.label or "Unknown" }}
+            </span>
+            {% if entry.password_health.breached %}
+              <span class="warning-pill">Seen {{ entry.password_health.breach_count }} time(s) in breach data</span>
+            {% elif entry.password_health.error %}
+              <span>{{ entry.password_health.error }}</span>
+            {% else %}
+              <span>No breach match found in the last check.</span>
+            {% endif %}
+          {% else %}
+            No password health data saved.
+          {% endif %}
+        </dd>
+      </div>
+      <div>
+        <dt>Tags</dt>
+        <dd>
+          {% if entry.tags %}
+            <span class="tag-row">
+              {% for tag in entry.tags %}
+                <span class="tag-chip">{{ tag }}</span>
+              {% endfor %}
+            </span>
+          {% else %}
+            No tags saved.
+          {% endif %}
+        </dd>
+      </div>
+      <div class="full-width">
+        <dt>Note</dt>
+        <dd class="copy-row">
+          <span>{{ entry.note or "No note saved." }}</span>
+          {% if entry.note %}
+            <button class="button button-secondary button-small" type="button" data-copy-text="{{ entry.note }}">Copy</button>
+          {% endif %}
+        </dd>
+      </div>
+    </dl>
+  </section>
+
+  <section class="utility-grid">
+    <article class="panel">
+      <p class="eyebrow">2FA Tools</p>
+      <h2>One-time code</h2>
+      {% if totp_data %}
+        <div class="totp-panel">
+          <strong class="totp-code">{{ totp_data.code }}</strong>
+          <p class="muted">Refreshes in {{ totp_data.remaining }} seconds.</p>
+          <button class="button button-secondary" type="button" data-copy-text="{{ totp_data.code }}">Copy Code</button>
+        </div>
+      {% else %}
+        <p class="muted">Add a Base32 TOTP secret in the edit form or generate one right here.</p>
+      {% endif %}
+      <form method="post" action="{{ url_for('regenerate_totp_secret', service=entry.service) }}">
+        <button class="button button-primary" type="submit">Generate New Secret</button>
+      </form>
+    </article>
+
+    <article class="panel">
+      <p class="eyebrow">Encrypted Files</p>
+      <h2>Attachments</h2>
+      <form method="post" action="{{ url_for('upload_attachment', service=entry.service) }}" enctype="multipart/form-data" class="form-grid single-column">
+        <label>
+          <span>Upload document</span>
+          <input type="file" name="attachment_file" required>
+        </label>
+        <button class="button button-primary" type="submit">Upload Attachment</button>
+      </form>
+      {% if entry.attachments %}
+        <ul class="audit-list">
+          {% for attachment in entry.attachments %}
+            <li class="audit-item">
+              <strong>{{ attachment.filename }}</strong>
+              <span>{{ attachment.size }} bytes{% if attachment.uploaded_at %} • {{ attachment.uploaded_at }}{% endif %}</span>
+              <div class="card-actions">
+                <a class="button button-secondary" href="{{ url_for('download_attachment', service=entry.service, attachment_id=attachment.id) }}">Download</a>
+                <form method="post" action="{{ url_for('delete_attachment', service=entry.service, attachment_id=attachment.id) }}">
+                  <button class="button button-danger" type="submit">Delete</button>
+                </form>
+              </div>
+            </li>
+          {% endfor %}
+        </ul>
+      {% else %}
+        <p class="muted">No encrypted attachments stored for this entry yet.</p>
+      {% endif %}
+    </article>
+
+    <article class="panel">
+      <p class="eyebrow">Notes History</p>
+      <h2>Previous note versions</h2>
+      {% if entry.note_history %}
+        <ul class="audit-list">
+          {% for item in entry.note_history %}
+            <li class="audit-item">
+              <strong>{{ item.changed_at or "Unknown time" }}</strong>
+              <span>{{ item.note }}</span>
+            </li>
+          {% endfor %}
+        </ul>
+      {% else %}
+        <p class="muted">No previous note versions have been stored yet.</p>
+      {% endif %}
+    </article>
+
+    <article class="panel">
+      <p class="eyebrow">Audit Trail</p>
+      <h2>Recent entry activity</h2>
+      {% if audit_events %}
+        <ul class="audit-list">
+          {% for event in audit_events %}
+            <li class="audit-item">
+              <strong>{{ event.timestamp or "Unknown time" }}</strong>
+              <span>{{ event.detail or event.action }}</span>
+            </li>
+          {% endfor %}
+        </ul>
+      {% else %}
+        <p class="muted">No audit events recorded for this entry yet.</p>
+      {% endif %}
+    </article>
+  </section>
+{% endblock %}

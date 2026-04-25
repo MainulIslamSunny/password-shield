@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+
+{% block title %}Set Up Vault | Password Shield{% endblock %}
+
+{% block content %}
+  <section class="panel panel-wide">
+    <div class="panel-copy">
+      <p class="eyebrow">First Run</p>
+      <h2>Create your vault</h2>
+      <p>Set a master password once. It becomes the key that unlocks your encrypted local vault file.</p>
+    </div>
+    <form method="post" action="{{ url_for('setup_vault') }}" class="form-grid">
+      <label>
+        <span>Master password</span>
+        <input type="password" name="master_password" required>
+      </label>
+      <label>
+        <span>Confirm password</span>
+        <input type="password" name="confirm_password" required>
+      </label>
+      <button class="button button-primary" type="submit">Create Vault</button>
+    </form>
+  </section>
+{% endblock %}
+

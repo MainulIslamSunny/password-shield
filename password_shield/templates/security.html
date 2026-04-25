@@ -1,0 +1,55 @@
+{% extends "base.html" %}
+
+{% block title %}Security | Password Shield{% endblock %}
+
+{% block content %}
+  <section class="utility-grid">
+    <article class="panel">
+      <p class="eyebrow">Master Password</p>
+      <h2>Change master password</h2>
+      <p>Re-encrypt the vault with a new master password. You will stay signed in after the change completes.</p>
+      <form method="post" action="{{ url_for('change_master_password') }}" class="form-grid single-column">
+        <label>
+          <span>Current master password</span>
+          <input type="password" name="current_password" required>
+        </label>
+        <label>
+          <span>New master password</span>
+          <input type="password" name="new_password" required>
+        </label>
+        <label>
+          <span>Confirm new password</span>
+          <input type="password" name="confirm_password" required>
+        </label>
+        <button class="button button-primary" type="submit">Update Master Password</button>
+      </form>
+    </article>
+
+    <article class="panel">
+      <p class="eyebrow">Session Lock</p>
+      <h2>Auto-lock behavior</h2>
+      <p>Your vault currently locks after {{ auto_lock_seconds }} seconds of inactivity. Change `PASSWORD_SHIELD_AUTO_LOCK_SECONDS` to tune the timeout.</p>
+      <div class="form-actions">
+        <a class="button button-secondary" href="{{ url_for('transfer_center') }}">Open Import / Export</a>
+        <a class="button button-secondary" href="{{ url_for('api_entries') }}">Open Local API</a>
+      </div>
+    </article>
+  </section>
+
+  <section class="panel">
+    <p class="eyebrow">Encrypted Audit</p>
+    <h2>Recent vault activity</h2>
+    {% if audit_events %}
+      <ul class="audit-list">
+        {% for event in audit_events %}
+          <li class="audit-item">
+            <strong>{{ event.timestamp or "Unknown time" }}</strong>
+            <span>{{ event.detail or event.action }}</span>
+          </li>
+        {% endfor %}
+      </ul>
+    {% else %}
+      <p class="muted">No audit events recorded yet.</p>
+    {% endif %}
+  </section>
+{% endblock %}

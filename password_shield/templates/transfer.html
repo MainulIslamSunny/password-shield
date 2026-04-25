@@ -1,0 +1,65 @@
+{% extends "base.html" %}
+
+{% block title %}Import / Export | Password Shield{% endblock %}
+
+{% block content %}
+  <section class="utility-grid">
+    <article class="panel">
+      <p class="eyebrow">Encrypted Backup</p>
+      <h2>Export vault</h2>
+      <p>Create a downloadable encrypted backup file. The export stays protected by your current master password.</p>
+      <a class="button button-primary" href="{{ url_for('export_vault') }}">Download Backup</a>
+    </article>
+
+    <article class="panel">
+      <p class="eyebrow">Restore or Merge</p>
+      <h2>Import backup</h2>
+      <p>Upload a Password Shield backup file, enter the backup password, and choose whether to merge or replace your current vault.</p>
+      <form method="post" action="{{ url_for('import_vault') }}" enctype="multipart/form-data" class="form-grid single-column">
+        <label>
+          <span>Backup file</span>
+          <input type="file" name="backup_file" accept=".json,application/json" required>
+        </label>
+        <label>
+          <span>Backup password</span>
+          <input type="password" name="import_password" required>
+        </label>
+        <label>
+          <span>Import mode</span>
+          <select name="import_mode">
+            <option value="merge">Merge into current vault</option>
+            <option value="replace">Replace current vault</option>
+          </select>
+        </label>
+        <button class="button button-primary" type="submit">Import Backup</button>
+      </form>
+    </article>
+
+    <article class="panel">
+      <p class="eyebrow">CSV Intake</p>
+      <h2>Import CSV</h2>
+      <p>Bring in entries from other tools with CSV headers such as service, username, password, url, note, category, tags, and favorite.</p>
+      <form method="post" action="{{ url_for('import_csv') }}" enctype="multipart/form-data" class="form-grid single-column">
+        <label>
+          <span>CSV file</span>
+          <input type="file" name="csv_file" accept=".csv,text/csv" required>
+        </label>
+        <label>
+          <span>Import mode</span>
+          <select name="csv_mode">
+            <option value="merge">Merge into current vault</option>
+            <option value="replace">Replace current vault</option>
+          </select>
+        </label>
+        <button class="button button-primary" type="submit">Import CSV</button>
+      </form>
+    </article>
+
+    <article class="panel">
+      <p class="eyebrow">Autofill Sync</p>
+      <h2>Export autofill JSON</h2>
+      <p>Download a local JSON file with URL, username, password, and TOTP secret fields for extension-style autofill integrations.</p>
+      <a class="button button-primary" href="{{ url_for('export_autofill') }}">Download Autofill Export</a>
+    </article>
+  </section>
+{% endblock %}

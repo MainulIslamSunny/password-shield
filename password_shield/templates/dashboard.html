@@ -1,0 +1,151 @@
+{% extends "base.html" %}
+
+{% block title %}Dashboard | Password Shield{% endblock %}
+
+{% block content %}
+  <section class="dashboard-head">
+    <div>
+      <p class="eyebrow">Vault Overview</p>
+      <h2>Saved accounts</h2>
+      <p>
+        Showing {{ pagination.start_index }}-{{ pagination.end_index }} of {{ pagination.total_entries }}
+        matching {{ "entry" if pagination.total_entries == 1 else "entries" }}.
+      </p>
+    </div>
+    <div class="dashboard-actions">
+      <a class="button button-secondary" href="{{ url_for('transfer_center') }}">Import / Export</a>
+      <a class="button button-primary" href="{{ url_for('create_entry') }}">Add New Entry</a>
+    </div>
+  </section>
+
+  <form method="get" action="{{ url_for('dashboard') }}" class="search-bar">
+    <label class="search-field">
+      <span>Search vault</span>
+      <input type="search" name="q" value="{{ query or '' }}" placeholder="Filter by service, username, URL, note, category, or tag">
+    </label>
+    <label class="search-field">
+      <span>Sort by</span>
+      <select name="sort">
+        {% for sort_value, sort_label in sort_options %}
+          <option value="{{ sort_value }}" {% if sort == sort_value %}selected{% endif %}>{{ sort_label }}</option>
+        {% endfor %}
+      </select>
+    </label>
+    <div class="search-actions">
+      <button class="button button-primary" type="submit">Search</button>
+      {% if query %}
+        <a class="button button-secondary" href="{{ url_for('dashboard') }}">Clear</a>
+      {% endif %}
+    </div>
+  </form>
+
+  {% if entries %}
+    <form id="bulk-delete-form" method="post" action="{{ url_for('bulk_delete_entries') }}" class="bulk-toolbar">
+      <input type="hidden" name="next" value="{{ dashboard_url(page=pagination.page) }}">
+      <label class="checkbox-inline">
+        <input type="checkbox" data-select-all="bulk-delete-form">
+        <span>Select all on this page</span>
+      </label>
+      <span class="muted">{{ entries|length }} loaded on this page</span>
+      <button class="button button-danger" type="submit">Delete Selected</button>
+    </form>
+  {% endif %}
+
+  {% if entries %}
+    <section class="card-grid">
+      {% for entry in entries %}
+        <article class="card">
+          <div class="card-top">
+            <div class="card-heading">
+              <label class="card-checkbox">
+                <input
+                  type="checkbox"
+                  name="services"
+                  value="{{ entry.service }}"
+                  form="bulk-delete-form"
+                  data-bulk-item="bulk-delete-form"
+                >
+              </label>
+              <h3>{{ entry.service }}</h3>
+              <p>{{ entry.username }}</p>
+            </div>
+            <div class="status-row">
+              {% if entry.favorite %}
+                <span class="pill pill-favorite">Pinned</span>
+              {% endif %}
+              <span class="pill">{{ entry.category or "Encrypted" }}</span>
+            </div>
+          </div>
+          <p class="muted">Updated {{ entry.updated_at }}</p>
+          <div class="tag-row">
+            {% if entry.totp_secret %}
+              <span class="tag-chip">2FA</span>
+            {% endif %}
+            {% if entry.attachments %}
+              <span class="tag-chip">{{ entry.attachments|length }} file{{ "" if entry.attachments|length == 1 else "s" }}</span>
+            {% endif %}
+          </div>
+          {% if entry.password_health %}
+            <div class="health-pill-row">
+              <span class="health-pill {{ health_class(entry.password_health.score) }}">
+                {{ entry.password_health.label or "Unknown" }}
+              </span>
+              {% if entry.password_health.breached %}
+                <span class="warning-pill">Breach match</span>
+              {% endif %}
+            </div>
+          {% endif %}
+          {% if entry.tags %}
+            <div class="tag-row">
+              {% for tag in entry.tags %}
+                <span class="tag-chip">{{ tag }}</span>
+              {% endfor %}
+            </div>
+          {% endif %}
+          {% if entry.url %}
+            <p class="muted">{{ entry.url }}</p>
+          {% endif %}
+          <div class="card-actions">
+            <form method="post" action="{{ url_for('toggle_favorite', service=entry.service) }}">
+              <input type="hidden" name="next" value="{{ dashboard_url(page=pagination.page) }}">
+              <button class="button button-secondary" type="submit">
+                {{ "Unpin" if entry.favorite else "Pin" }}
+              </button>
+            </form>
+            <a class="button button-secondary" href="{{ url_for('view_entry', service=entry.service) }}">View</a>
+            <a class="button button-secondary" href="{{ url_for('edit_entry', service=entry.service) }}">Edit</a>
+            <form method="post" action="{{ url_for('delete_entry', service=entry.service) }}">
+              <button class="button button-danger" type="submit">Delete</button>
+            </form>
+          </div>
+        </article>
+      {% endfor %}
+    </section>
+  {% else %}
+    <section class="panel empty-state">
+      {% if query %}
+        <p class="eyebrow">No Matches</p>
+        <h2>No entries matched "{{ query }}"</h2>
+        <p>Try a different keyword or clear the filter to view everything in the vault.</p>
+        <a class="button button-secondary" href="{{ url_for('dashboard') }}">Clear Search</a>
+      {% else %}
+        <p class="eyebrow">No Entries Yet</p>
+        <h2>Your vault is ready</h2>
+        <p>Add your first account to start managing passwords from the browser.</p>
+        <a class="button button-primary" href="{{ url_for('create_entry') }}">Create First Entry</a>
+      {% endif %}
+    </section>
+  {% endif %}
+
+  {% if pagination.total_pages > 1 %}
+    <nav class="pagination">
+      {% if pagination.has_prev %}
+        <a class="button button-secondary" href="{{ dashboard_url(page=pagination.prev_page) }}">Previous</a>
+      {% endif %}
+      <span class="page-indicator">Page {{ pagination.page }} of {{ pagination.total_pages }}</span>
+      {% if pagination.has_next %}
+        <a class="button button-secondary" href="{{ dashboard_url(page=pagination.next_page) }}">Next</a>
+      {% endif %}
+    </nav>
+  {% endif %}
+{% endblock %}

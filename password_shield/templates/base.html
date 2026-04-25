@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>{% block title %}Password Shield{% endblock %}</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='styles.css') }}">
+  </head>
+  <body>
+    <div class="shell">
+      <header class="hero">
+        <div>
+          <p class="eyebrow">Encrypted Flask Vault</p>
+          <h1><a href="{{ url_for('home') }}">Password Shield</a></h1>
+          <p class="hero-copy">A browser-based password vault backed by local encrypted storage.</p>
+        </div>
+        <nav class="nav">
+          {% if is_authenticated %}
+            <a class="nav-link" href="{{ url_for('dashboard') }}">Dashboard</a>
+            <a class="nav-link" href="{{ url_for('create_entry') }}">Add Entry</a>
+            <a class="nav-link" href="{{ url_for('transfer_center') }}">Import/Export</a>
+            <a class="nav-link" href="{{ url_for('security_center') }}">Security</a>
+            <a class="nav-link" href="{{ url_for('logout') }}">Logout</a>
+          {% endif %}
+        </nav>
+      </header>
+
+      {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+          <section class="flash-stack">
+            {% for category, message in messages %}
+              <div class="flash flash-{{ category }}">{{ message }}</div>
+            {% endfor %}
+          </section>
+        {% endif %}
+      {% endwith %}
+
+      <main class="content">
+        {% block content %}{% endblock %}
+      </main>
+    </div>
+    <script>
+      document.addEventListener("click", async (event) => {
+        const button = event.target.closest("[data-copy-text]");
+        if (!button) {
+          return;
+        }
+
+        const text = button.getAttribute("data-copy-text") || "";
+        const originalLabel = button.textContent;
+
+        try {
+          await navigator.clipboard.writeText(text);
+          button.textContent = "Copied";
+          window.setTimeout(() => {
+            button.textContent = originalLabel;
+          }, 1200);
+        } catch (error) {
+          button.textContent = "Blocked";
+          window.setTimeout(() => {
+            button.textContent = originalLabel;
+          }, 1200);
+        }
+      });
+
+      document.addEventListener("change", (event) => {
+        const toggle = event.target.closest("[data-select-all]");
+        if (!toggle) {
+          return;
+        }
+
+        const formId = toggle.getAttribute("data-select-all");
+        const scopedInputs = document.querySelectorAll(`input[data-bulk-item='${formId}']`);
+        scopedInputs.forEach((input) => {
+          input.checked = toggle.checked;
+        });
+      });
+
+      const evaluateStrength = (password) => {
+        let score = 0;
+        if (password.length >= 12) score += 1;
+        if (password.length >= 16) score += 1;
+        if (/[a-z]/.test(password) && /[A-Z]/.test(password)) score += 1;
+        if (/\d/.test(password)) score += 1;
+        if (/[!@#$%^&*()\-_=\+\[\]{}:,.?]/.test(password)) score += 1;
+        score = Math.max(0, Math.min(score, 4));
+
+        let label = "Weak";
+        if (score === 2) label = "Fair";
+        if (score === 3) label = "Strong";
+        if (score === 4) label = "Very strong";
+        return { score, label };
+      };
+
+      const updateStrengthMeter = (input) => {
+        const meter = document.querySelector(input.getAttribute("data-strength-target"));
+        if (!meter) {
+          return;
+        }
+
+        const fill = meter.querySelector("[data-meter-fill]");
+        const label = meter.querySelector("[data-meter-label]");
+        const result = evaluateStrength(input.value || "");
+        meter.setAttribute("data-score", String(result.score));
+        if (fill) {
+          fill.style.width = `${(result.score / 4) * 100}%`;
+        }
+        if (label) {
+          label.textContent = input.value ? result.label : "Waiting for input";
+        }
+      };
+
+      document.addEventListener("input", (event) => {
+        const input = event.target.closest("[data-password-input]");
+        if (!input) {
+          return;
+        }
+        updateStrengthMeter(input);
+      });
+
+      document.querySelectorAll("[data-password-input]").forEach((input) => {
+        updateStrengthMeter(input);
+      });
+    </script>
+  </body>
+</html>

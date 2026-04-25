@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+
+{% block title %}Unlock Vault | Password Shield{% endblock %}
+
+{% block content %}
+  <section class="panel panel-wide">
+    <div class="panel-copy">
+      <p class="eyebrow">Welcome Back</p>
+      <h2>Unlock your vault</h2>
+      <p>Your entries stay encrypted on disk. Enter the master password to open the dashboard.</p>
+    </div>
+    <form method="post" action="{{ url_for('unlock') }}" class="form-grid">
+      <label>
+        <span>Master password</span>
+        <input type="password" name="master_password" required>
+      </label>
+      <button class="button button-primary" type="submit">Unlock</button>
+    </form>
+  </section>
+{% endblock %}
+
